@@ -213,7 +213,7 @@ export default function Home() {
   ], [customModels]);
   const selected = allModels.find(model => model.id === modelId) || allModels[0];
   const visibleModels = useMemo(() => allModels.filter(model => {
-    if (tab === "text" ? model.kind !== "text" && model.kind !== "code" : model.kind !== tab) return false;
+    if (tab === "text" || tab === "code" ? model.kind !== "text" && model.kind !== "code" : model.kind !== tab) return false;
     if (safetyFilter === "standard" && model.safety !== "standard") return false;
     if (safetyFilter === "less-restricted" && model.safety !== "less-restricted") return false;
     const haystack = `${model.name} ${model.publisher} ${model.family} ${model.tags.join(" ")}`.toLowerCase();
