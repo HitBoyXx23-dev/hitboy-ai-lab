@@ -17,7 +17,7 @@ A local-first AI workspace for text, code, image generation and browser-local vi
 
 ## Requirements
 
-- Node.js 20.9 or newer (Node 22 recommended).
+- Node.js 22.x (pinned for consistent Vercel builds).
 - A current WebGPU-enabled browser. Chrome or Edge on a supported GPU/driver is the recommended baseline.
 - Several GB of free GPU memory for larger 3B–8B text models. Janus Pro 1B has a large ONNX repository; the runtime selects quantized components, but the actual first download can still be multiple gigabytes. Exact storage and memory use vary by browser and selected dtype.
 - A secure origin (localhost or HTTPS). Vercel deployments use HTTPS automatically.
@@ -99,3 +99,8 @@ npm run check
 ```
 
 Do not treat catalogue validation or syntax parsing as a substitute for the full Next.js build.
+
+
+## Dependency footprint
+
+The project uses WebLLM for text/code and `web-txt2img` for the local image worker. Unused duplicate Transformers.js and standalone ONNX Runtime dependencies were removed to reduce dependency installation time and avoid downloading runtimes that the app does not import. A package lockfile should be generated with `npm install` on Node 22 and committed so Vercel can use deterministic `npm ci` installs.
