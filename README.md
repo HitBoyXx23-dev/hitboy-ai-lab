@@ -104,3 +104,9 @@ Do not treat catalogue validation or syntax parsing as a substitute for the full
 ## Dependency footprint
 
 The project uses WebLLM for text/code and `web-txt2img` for the local image worker. Unused duplicate Transformers.js and standalone ONNX Runtime dependencies were removed to reduce dependency installation time and avoid downloading runtimes that the app does not import. A package lockfile should be generated with `npm install` on Node 22 and committed so Vercel can use deterministic `npm ci` installs.
+
+
+## Vercel dependency resolution
+The project pins TypeScript to `5.9.3` and uses an npm override to prevent a transitive dependency from selecting TypeScript 6.x. `next` and `eslint-config-next` are pinned to the same exact `15.5.29` release, and Node is pinned to `22.x`.
+
+After changing dependency versions, run `npm install` once in a network-enabled Node 22 environment and commit the generated `package-lock.json`. Vercel can then use the lockfile for reproducible installs. Do not manually fabricate a lockfile.
