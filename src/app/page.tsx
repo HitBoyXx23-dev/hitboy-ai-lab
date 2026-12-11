@@ -56,8 +56,7 @@ type ImageClient = {
 type WebGPUAdapterLike = { features?: { has: (feature: string) => boolean }; limits?: { maxBufferSize?: number } };
 
 const tabs: { id: Tab; label: string; icon: typeof Bot }[] = [
-  { id: "text", label: "Chat", icon: Bot },
-  { id: "code", label: "Code", icon: Code2 },
+  { id: "text", label: "Text / Code", icon: Bot },
   { id: "image", label: "Image", icon: ImageIcon },
   { id: "video", label: "Video", icon: Video }
 ];
@@ -214,7 +213,7 @@ export default function Home() {
   ], [customModels]);
   const selected = allModels.find(model => model.id === modelId) || allModels[0];
   const visibleModels = useMemo(() => allModels.filter(model => {
-    if (model.kind !== tab) return false;
+    if (tab === "text" ? model.kind !== "text" && model.kind !== "code" : model.kind !== tab) return false;
     if (safetyFilter === "standard" && model.safety !== "standard") return false;
     if (safetyFilter === "less-restricted" && model.safety !== "less-restricted") return false;
     const haystack = `${model.name} ${model.publisher} ${model.family} ${model.tags.join(" ")}`.toLowerCase();
@@ -367,7 +366,7 @@ export default function Home() {
     const nextMessages = [...messages, { role: "user" as const, content: promptText }];
     setMessages([...nextMessages, { role: "assistant", content: "" }]);
     const engine = await ensureTextEngine(selected);
-    const system = tab === "code"
+    const system = selected.kind === "code"
       ? `${preferences.systemPrompt}\nYou are operating in Code Lab. Prioritize correct, runnable code, explain important assumptions, and use fenced code blocks.`
       : preferences.systemPrompt;
     const stream = await engine.chat.completions.create({
@@ -429,14 +428,14 @@ export default function Home() {
     setBusy(true);
     try {
       if (selected.status !== "ready") throw new Error(`${selected.name} is a future model target. Its browser WebGPU conversion is not included in v1, so it is not marked as runnable.`);
-      if (tab === "text" || tab === "code") await runText(text);
+      if (selected.kind === "text" || selected.kind === "code") await runText(text);
       else if (tab === "image") await runImage(text);
       else await runVideo(text);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Local generation failed.";
       setError(message);
       setProgress("");
-      if (tab === "text" || tab === "code") {
+      if (selected.kind === "text" || selected.kind === "code") {
         setMessages(current => {
           const withoutEmptyAssistant = current.filter((item, index) => !(item.role === "assistant" && item.content === "" && index === current.length - 1));
           return [...withoutEmptyAssistant, { role: "assistant", content: `Error: ${message}` }];
@@ -503,7 +502,7 @@ export default function Home() {
     }
   }
 
-  const currentTab = tabs.find(item => item.id === tab);
+  const currentTab = tabs.find(item => item.id === tab) || tabs.find(item => item.id === "text");
 
   return (
     <main className="app-shell">
@@ -513,7 +512,7 @@ export default function Home() {
         <div className="nav-label">WORKSPACE</div>
         <nav className="nav-list">{tabs.map(item => {
           const Icon = item.icon;
-          return <button key={item.id} className={tab === item.id ? "nav-item active" : "nav-item"} onClick={() => selectTab(item.id)}><Icon size={17} />{item.label}</button>;
+          return <button key={item.id} className={(item.id === "text" ? tab === "text" || tab === "code" : tab === item.id) ? "nav-item active" : "nav-item"} onClick={() => selectTab(item.id)}><Icon size={17} />{item.label}</button>;
         })}</nav>
         <div className="nav-label">PREFERENCES</div>
         <button className="nav-item" onClick={() => setSettingsOpen(true)}><Settings size={17} /> Settings</button>
@@ -534,12 +533,12 @@ export default function Home() {
         </header>
         <div className="page-content">
           <section className="hero"><div className="eyebrow"><i /> HITBOY AI LAB · V1.0</div>
-            <h1>{tab === "text" ? "Your models. Your machine." : tab === "code" ? "Build with local intelligence." : tab === "image" ? "Create images on your GPU." : "Generate video on your GPU."}</h1>
+            <h1>{selected.kind === "text" ? "Your models. Your machine." : selected.kind === "code" ? "Build with local intelligence." : selected.kind === "image" ? "Create images on your GPU." : "Generate video on your GPU."}</h1>
             <p>Browser-local AI powered by WebGPU. No API keys, no .env files, no hosted inference. Model files download once and stay cached by your browser.</p>
           </section>
           <div className="tabs">{tabs.map(item => {
             const Icon = item.icon;
-            return <button key={item.id} className={tab === item.id ? "tab active" : "tab"} onClick={() => selectTab(item.id)}><Icon size={16} />{item.label}</button>;
+            return <button key={item.id} className={(item.id === "text" ? tab === "text" || tab === "code" : tab === item.id) ? "tab active" : "tab"} onClick={() => selectTab(item.id)}><Icon size={16} />{item.label}</button>;
           })}</div>
 
           <div className="workspace">
@@ -549,13 +548,13 @@ export default function Home() {
                 {<span className={selected.status === "ready" ? "pill-ready" : "pill-experimental"}>{selected.status === "ready" ? "BROWSER READY" : "CONVERSION NEEDED"}</span>}
               </div>
 
-              {(tab === "text" || tab === "code") && <>
+              {(selected.kind === "text" || selected.kind === "code") && <>
                 <div className="conversation">{messages.length === 0 ? <div className="conversation-empty"><Bot size={21} /><b>Your local session is ready</b><span>Choose a model, load it with your first prompt, and chat privately in this browser.</span></div> : messages.map((message, index) => <article key={`${index}-${message.role}`} className={`message ${message.role}`}><small>{message.role === "user" ? "YOU" : "HITBOY AI"}</small><p>{message.content || (busy ? "Generating…" : "")}</p></article>)}</div>
               </>}
 
-              {<div className="composer"><textarea rows={tab === "text" || tab === "code" ? 4 : 3} value={prompt} onChange={event => setPrompt(event.target.value)}
+              {<div className="composer"><textarea rows={selected.kind === "text" || selected.kind === "code" ? 4 : 3} value={prompt} onChange={event => setPrompt(event.target.value)}
                 onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void run(); } }}
-                placeholder={tab === "code" ? "Ask a coding question, generate a function, or debug a snippet…" : tab === "image" ? "Describe the image you want to generate…" : tab === "video" ? "Describe a scene for your local AI storyboard clip…" : "Message your local model…"} />
+                placeholder={selected.kind === "code" ? "Ask a coding question, generate a function, or debug a snippet…" : tab === "image" ? "Describe the image you want to generate…" : tab === "video" ? "Describe a scene for your local AI storyboard clip…" : "Message your local model…"} />
                 <div className="composer-footer"><span>Shift + Enter for a new line</span><button onClick={() => void run()} disabled={busy || !prompt.trim() || gpu.state === "checking"}>{busy ? <><LoaderCircle className="spin" size={14} /> Working…</> : <>Run locally <ArrowUp size={15} /></>}</button></div>
               </div>}
 
@@ -568,7 +567,7 @@ export default function Home() {
               {tab === "image" && <div className="info-box"><ImageIcon size={19} /><div><b>Browser-ready image models</b><p>Janus Pro 1B runs locally through WebGPU. Other image models such as SDXL, FLUX and community checkpoints remain conversion targets until a native runtime is integrated. Model-level safety behaviour varies; the app does not add a universal image safety filter.</p></div></div>}
               {tab === "video" && <div className="info-box"><Video size={19} /><div><b>Local video generation options</b><p>The built-in video workflow generates keyframes with Janus Pro 1B on WebGPU, then assembles them into a WebM clip locally. This is an AI storyboard compositor, not a temporal video diffusion model. Native video diffusion is future work.</p></div></div>}
 
-              {(tab === "text" || tab === "code") && messages.length === 0 && <div className="quick-start"><small>QUICK START</small><div>{(tab === "code" ? ["Write a TypeScript debounce function", "Debug a Python traceback", "Design a small REST API"] : ["Explain WebGPU in simple terms", "Give me five unusual project ideas", "Compare Qwen and Hermes"]).map(value => <button key={value} onClick={() => setPrompt(value)}>{value}<span>↗</span></button>)}</div></div>}
+              {(selected.kind === "text" || selected.kind === "code") && messages.length === 0 && <div className="quick-start"><small>{selected.kind === "code" ? "CODE QUICK START" : "TEXT QUICK START"}</small><div>{(selected.kind === "code" ? ["Write a TypeScript debounce function", "Debug a Python traceback", "Design a small REST API"] : ["Explain WebGPU in simple terms", "Give me five unusual project ideas", "Compare Qwen and Hermes"]).map(value => <button key={value} onClick={() => setPrompt(value)}>{value}<span>↗</span></button>)}</div></div>}
             </section>
 
             <aside className="model-panel">
@@ -577,7 +576,7 @@ export default function Home() {
               <div className="safety-filters"><button className={safetyFilter === "all" ? "active" : ""} onClick={() => setSafetyFilter("all")}>All</button><button className={safetyFilter === "standard" ? "active" : ""} onClick={() => setSafetyFilter("standard")}>Standard</button><button className={safetyFilter === "less-restricted" ? "active" : ""} onClick={() => setSafetyFilter("less-restricted")}>Less-restricted</button></div>
               <div className="model-list">{visibleModels.map(model => {
                 const Icon = model.kind === "text" ? Bot : model.kind === "code" ? Code2 : model.kind === "image" ? ImageIcon : Video;
-                return <button key={model.id} className={modelId === model.id ? "model-card selected" : "model-card"} onClick={() => { setModelId(model.id);  clearOutput(); setError(""); setProgress(""); }}>
+                return <button key={model.id} className={modelId === model.id ? "model-card selected" : "model-card"} onClick={() => { setModelId(model.id); if (model.kind === "text" || model.kind === "code") setTab(model.kind); else setTab(model.kind); clearOutput(); setError(""); setProgress(""); }}>
                   <div className={`model-icon ${model.kind}`}><Icon size={16} /></div>
                   <div className="model-details"><b>{model.name}</b><small>{model.publisher} · {model.size}</small><p>{model.description}</p>
                     <div className="chips"><i className={model.safety === "less-restricted" ? "uncensored" : ""}>{safetyLabel(model.safety)}</i><i className={model.status === "ready" ? "" : "experimental"}>{model.status === "ready" ? "WEBGPU PATH" : "NOT RUNNABLE YET"}</i></div>
