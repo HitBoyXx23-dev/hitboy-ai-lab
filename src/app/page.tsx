@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import {
   Activity, ArrowDownToLine, ArrowUp, Bot, Check, Code2, Cpu, Gauge,
   Image as ImageIcon, LoaderCircle, Search, Settings, ShieldCheck,
@@ -30,16 +31,29 @@ type Preferences = {
   cacheBackend: "cache" | "indexeddb" | "opfs";
   remember: boolean;
 };
-type LocalEngine = {
-  chat: { completions: { create: (options: any) => Promise<any> } };
+type ChatRole = "system" | "user" | "assistant";
+type ChatCompletionOptions = {
+  messages: Array<{ role: ChatRole; content: string }>;
+  temperature: number;
+  top_p: number;
+  max_tokens: number;
+  repetition_penalty: number;
+  stream: true;
 };
+type ChatCompletionChunk = { choices?: Array<{ delta?: { content?: string } }> };
+type LocalEngine = {
+  chat: { completions: { create: (options: ChatCompletionOptions) => Promise<AsyncIterable<ChatCompletionChunk>> } };
+};
+type ImageLoadResponse = { ok?: boolean; message?: string; backendUsed?: string; data?: { ok?: boolean; message?: string; backendUsed?: string } };
+type ImageGenerateResponse = { ok?: boolean; blob?: Blob; message?: string; data?: { ok?: boolean; blob?: Blob; message?: string } };
 type ImageClient = {
   detect: () => Promise<{ webgpu: boolean; shaderF16: boolean; wasm: boolean }>;
-  load: (model: string, options?: any, onProgress?: (event: any) => void) => Promise<any>;
+  load: (model: string, options?: { backendPreference?: string[] }, onProgress?: (event: unknown) => void) => Promise<ImageLoadResponse>;
   unload: () => Promise<void>;
-  generate: (params: any, onProgress?: (event: any) => void) => { promise: Promise<any>; abort: () => Promise<void> };
+  generate: (params: { prompt: string }, onProgress?: (event: unknown) => void) => { promise: Promise<ImageGenerateResponse>; abort: () => Promise<void> };
   terminate?: () => void;
 };
+type WebGPUAdapterLike = { features?: { has: (feature: string) => boolean }; limits?: { maxBufferSize?: number } };
 
 const tabs: { id: Tab; label: string; icon: typeof Bot }[] = [
   { id: "text", label: "Chat", icon: Bot },
@@ -57,13 +71,15 @@ const defaultPreferences: Preferences = {
   remember: false
 };
 
-function formatProgress(value: any): string {
+function formatProgress(value: unknown): string {
   if (!value) return "Working locally…";
   if (typeof value === "string") return value;
-  const text = value.text || value.message || value.status || value.phase || "Loading model";
-  const progress = typeof value.progress === "number" ? value.progress : typeof value.pct === "number" ? value.pct : null;
+  const details = typeof value === "object" ? value as Record<string, unknown> : {};
+  const label = [details.text, details.message, details.status, details.phase]
+    .find((item): item is string => typeof item === "string") || "Loading model";
+  const progress = typeof details.progress === "number" ? details.progress : typeof details.pct === "number" ? details.pct : null;
   const percent = progress === null ? null : progress <= 1 ? progress * 100 : progress;
-  return percent === null ? String(text) : `${text} · ${Math.round(percent)}%`;
+  return percent === null ? label : `${label} · ${Math.round(percent)}%`;
 }
 
 function safetyLabel(profile: SafetyProfile): string {
@@ -210,7 +226,7 @@ export default function Home() {
     let active = true;
     (async () => {
       try {
-        const gpuApi = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<any> } }).gpu;
+        const gpuApi = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<WebGPUAdapterLike | null> } }).gpu;
         const adapter = gpuApi ? await gpuApi.requestAdapter() : null;
         if (!active) return;
         setGpu({
@@ -306,7 +322,7 @@ export default function Home() {
     try {
       const engine = await webllm.CreateWebWorkerMLCEngine(worker, model.runtimeId, {
         appConfig: { ...webllm.prebuiltAppConfig, model_list: [...webllm.prebuiltAppConfig.model_list, ...customRecords], cacheBackend: preferences.cacheBackend },
-        initProgressCallback: (report: any) => setProgress(formatProgress(report))
+        initProgressCallback: (report: unknown) => setProgress(formatProgress(report))
       });
       engineRef.current = engine as unknown as LocalEngine;
       loadedTextModelRef.current = model.runtimeId;
@@ -560,7 +576,7 @@ export default function Home() {
 
               {selected.engine !== "external-browser" && progress && <div className="progress"><Activity size={14} />{progress}</div>}
               {selected.engine !== "external-browser" && error && <div className="error-box">{error}</div>}
-              {asset && <div className="generated-output">{asset.kind === "image" ? <img src={asset.url} alt="Generated locally" /> : <video src={asset.url} controls playsInline />}
+              {asset && <div className="generated-output">{asset.kind === "image" ? <Image src={asset.url} alt="Generated locally" width={512} height={512} unoptimized /> : <video src={asset.url} controls playsInline />}
                 <div className="output-footer"><span>{asset.kind === "image" ? "Generated image" : "Locally assembled WebM video"}</span><a href={asset.url} download={asset.filename}><ArrowDownToLine size={14} /> Download {asset.kind === "image" ? "PNG" : "WebM"}</a></div>
               </div>}
 
@@ -583,7 +599,7 @@ export default function Home() {
                   </div>
                 </button>;
               })}</div>
-              <div className="panel-note"><ShieldCheck size={14} />Model files are fetched from public model repositories, but prompts and inference stay on this device. Check each model's license and model card.</div>
+              <div className="panel-note"><ShieldCheck size={14} />Model files are fetched from public model repositories, but prompts and inference stay on this device. Check each model&apos;s license and model card.</div>
             </aside>
           </div>
           <footer className="footer"><span>HITBOY AI LAB · V1.0 · LOCAL FIRST</span><span><Gauge size={13} /> {gpu.state === "ready" ? "WebGPU detected" : gpu.state === "checking" ? "Checking WebGPU" : "WebGPU unavailable"}</span></footer>
