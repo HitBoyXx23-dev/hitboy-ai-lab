@@ -13,8 +13,7 @@ HitBoy AI Lab is a single, integrated AI website. The interface and all inferenc
 
 ## Integrated workspaces
 
-- **Chat:** WebLLM local text generation with streaming responses.
-- **Code:** WebLLM local code assistant using the same browser-local inference engine.
+- **Text / Code:** One unified workspace tab containing both chat and coding models. Select either model type from the shared model explorer; both use WebLLM local inference with streaming responses.
 - **Image:** Janus Pro 1B through the integrated `web-txt2img` worker using WebGPU.
 - **Video:** local AI storyboard generation. Janus Pro generates the keyframes using WebGPU, then Canvas and MediaRecorder assemble them into a WebM clip. This is a keyframe compositor, not a temporal video diffusion model.
 
