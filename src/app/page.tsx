@@ -577,7 +577,7 @@ export default function Home() {
               <div className="safety-filters"><button className={safetyFilter === "all" ? "active" : ""} onClick={() => setSafetyFilter("all")}>All</button><button className={safetyFilter === "standard" ? "active" : ""} onClick={() => setSafetyFilter("standard")}>Standard</button><button className={safetyFilter === "less-restricted" ? "active" : ""} onClick={() => setSafetyFilter("less-restricted")}>Less-restricted</button></div>
               <div className="model-list">{visibleModels.map(model => {
                 const Icon = model.kind === "text" ? Bot : model.kind === "code" ? Code2 : model.kind === "image" ? ImageIcon : Video;
-                return <button key={model.id} className={modelId === model.id ? "model-card selected" : "model-card"} onClick={() => { setModelId(model.id); setExternalStudioOpen(false); clearOutput(); setError(""); setProgress(""); }}>
+                return <button key={model.id} className={modelId === model.id ? "model-card selected" : "model-card"} onClick={() => { setModelId(model.id);  clearOutput(); setError(""); setProgress(""); }}>
                   <div className={`model-icon ${model.kind}`}><Icon size={16} /></div>
                   <div className="model-details"><b>{model.name}</b><small>{model.publisher} · {model.size}</small><p>{model.description}</p>
                     <div className="chips"><i className={model.safety === "less-restricted" ? "uncensored" : ""}>{safetyLabel(model.safety)}</i><i className={model.status === "ready" ? "" : "experimental"}>{model.status === "ready" ? "WEBGPU PATH" : "NOT RUNNABLE YET"}</i></div>
