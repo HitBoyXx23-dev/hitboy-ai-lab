@@ -60,3 +60,16 @@ A successful Vercel build has to be confirmed from its deployment status/logs. D
 5. Research and implement a real temporal video diffusion runtime that runs in-page on WebGPU. Do not substitute an external studio.
 6. Keep unsupported models labelled honestly as experimental/conversion targets.
 7. Update this file in every subsequent build so work can continue after chat limits.
+
+## Latest build: unified Text / Code workspace
+
+- Replaced the separate Chat and Code navigation tabs with one **Text / Code** tab.
+- The combined workspace model explorer shows both text/chat and coding models together, including when a code model is selected.
+- Selecting a text model switches the prompt guidance and quick starts to chat; selecting a code model switches to coding guidance and code quick starts. The workspace itself does not navigate away.
+- Image and Video remain separate workspaces.
+- Text and Code still use the existing WebLLM worker and browser-local WebGPU inference path. No inference architecture or network routing was changed.
+
+### Verification notes
+
+- Reviewed the page state and model filtering paths after the UI change.
+- Run `npm run validate:catalog`, `npm run typecheck`, `npm run lint`, and `npm run build` in a Node.js 22 environment before release. A GitHub commit alone does not confirm a successful production build.
