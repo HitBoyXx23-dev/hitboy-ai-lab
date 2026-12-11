@@ -110,3 +110,24 @@ The project uses WebLLM for text/code and `web-txt2img` for the local image work
 The project pins TypeScript to `5.9.3` and uses an npm override to prevent a transitive dependency from selecting TypeScript 6.x. `next` and `eslint-config-next` are pinned to the same exact `15.5.29` release, and Node is pinned to `22.x`.
 
 After changing dependency versions, run `npm install` once in a network-enabled Node 22 environment and commit the generated `package-lock.json`. Vercel can then use the lockfile for reproducible installs. Do not manually fabricate a lockfile.
+
+
+## Browser inference dependencies
+
+The built-in image worker uses `web-txt2img`. Its optional runtime peers are installed explicitly so Next.js can resolve the Janus Pro and SD-Turbo adapter modules during production bundling:
+
+- `@huggingface/transformers` 3.8.1 for Janus Pro.
+- `@xenova/transformers` 2.17.2 for SD-Turbo tokenization.
+- `onnxruntime-web` 1.22.0 for the browser ONNX/WebGPU adapter.
+
+These are browser inference dependencies. The app does not add a server inference API, API keys, or environment-variable configuration. Prompts and inference remain in the browser; model weights are downloaded from their public model repositories and cached locally.
+
+## Current Vercel build fixes
+
+- Replaced the page's explicit `any` types with narrow callback and runtime response types.
+- Changed generated image preview to Next.js `Image` with `unoptimized`, which is appropriate for a browser-created Blob URL.
+- Escaped the model-library apostrophe that failed React's lint rule.
+- Updated ESLint to 9.39.1 to avoid the deprecated 9.0.0 release.
+- Added the optional `web-txt2img` peer runtimes that were missing from the previous dependency set.
+
+A full production deployment still needs to complete on Vercel after these commits. The dynamic-import warning inside the third-party Janus adapter is non-fatal by itself; the missing-module warnings should be resolved by the explicit peer dependencies above.
