@@ -7,10 +7,10 @@ A local-first AI workspace for text, code, image generation and browser-local vi
 - WebLLM-powered local text and code inference on WebGPU, with streaming output.
 - A selectable MLC model library including Qwen 2.5 / 3 / 3.5, Qwen Coder, Llama, Phi, Gemma 4, Ministral 3, SmolLM, StableLM, Hermes, NeuralHermes and OpenHermes variants.
 - Standard and less-restricted community fine-tune filters. “Less-restricted” is descriptive, not a promise of zero refusals or unrestricted behaviour.
-- Local image generation through `web-txt2img` using the Janus Pro 1B WebGPU path, plus an optional embedded browser-local image studio with FLUX.2 klein, SDXL and Stable Diffusion workflows.
+- Local image generation through `web-txt2img` using the Janus Pro 1B WebGPU path, .
 - Native browser-local video studio option for LTX-Video 2B and Wan 2.2 TI2V-5B, embedded from the open-source SpawnDev.ILGPU.ML browser demo. This studio has its own UI and downloads model weights directly; inference runs in the browser.
 - Built-in storyboard fallback: generates four keyframes with Janus Pro 1B and composites them into a WebM clip using Canvas + MediaRecorder. This is a frame-based video composer, not a temporal video diffusion model.
-- Experimental built-in model catalog for SDXL, Pony, NoobAI, Animagine, FLUX, HunyuanVideo and CogVideoX. Wan 2.2 and LTX-Video are available through the optional external browser video studio, not through HitBoy-owned runtime code.
+- Experimental catalog entries for image and video model families that still need a native WebGPU runtime.
 - Settings for temperature, top-p, repetition penalty, output tokens, system prompt, model cache backend and optional local preference persistence.
 - Custom MLC model registration for user-hosted WebGPU model artifacts, including community abliterated/Dolphin conversions once compiled.
 - Model unload control and browser GPU capability display.
@@ -40,23 +40,9 @@ No environment file is needed. No API key is needed.
 
 Next.js is configured with `output: "export"`, so Vercel serves a static site only. It does not deploy HitBoy inference API routes or server-side model functions. Built-in model files are downloaded directly by the user's browser from public model repositories on first use and cached locally. The optional SpawnDev studios are separate browser UIs embedded from their public demo site; their model inference runs on the user's GPU, not on Vercel or an inference API. The studios may fetch weights from their static model host or Hugging Face.
 
-## Optional external browser-local studios
+## Model library and actual runtime status
 
-The model explorer includes three optional studios maintained by the SpawnDev.ILGPU.ML project:
-
-- **On-device GGUF chat:** `https://lostbeard.github.io/SpawnDev.ILGPU.ML/ai-chat` for local GGUF models, including compatible community fine-tunes.
-- **Image studio:** `https://lostbeard.github.io/SpawnDev.ILGPU.ML/generate` for browser-local FLUX.2 klein, SDXL and Stable Diffusion workflows.
-- **Video studio:** `https://lostbeard.github.io/SpawnDev.ILGPU.ML/video` for local LTX-Video 2B and Wan 2.2 TI2V-5B workflows.
-
-These are separately maintained browser interfaces, not HitBoy-owned inference code. They are embedded as an optional convenience, with a standalone link if browser frame permissions block embedding. Their published project documentation describes on-device WebGPU inference and direct model downloads. Check the current model status and each weight's license before use.
-
-## Model library and actual runtime status\n\nThe built-in MLC model IDs are checked against WebLLM's runtime registry before the app downloads weights. The installed package version determines which IDs are actually present at runtime. If a model is not in the installed registry, the app shows a useful message rather than silently attempting a download.
-
-### Runnable in v1
-
-- Text/code: MLC WebLLM prebuilt models, with the model ID checked against the installed `prebuiltAppConfig` before loading. An optional browser-local GGUF studio can load user-selected GGUF fine-tunes such as Dolphin/Qwen abliterated variants.
-- Image: `janus-pro-1b` through the `web-txt2img` browser worker, plus the optional external browser image studio for FLUX.2 klein / SDXL / Stable Diffusion. SD-Turbo is not enabled in this public build pending license review.
-- Video: external browser-local LTX-Video 2B / Wan 2.2 studio, plus a local storyboard-to-WebM fallback.
+Text and code use WebLLM on WebGPU. Image generation uses the integrated Janus Pro 1B WebGPU worker. The video workspace generates AI keyframes locally with Janus Pro and assembles a WebM in the browser. Unsupported model families remain marked as conversion targets.
 
 ### Catalogued but not runnable in v1
 
@@ -81,7 +67,7 @@ The model selector labels selected community fine-tunes as “less-restricted”
 - **WebGPU unavailable:** use current Chrome/Edge, enable hardware acceleration, update GPU drivers, and open the site over HTTPS or localhost.
 - **Model does not fit:** unload other models, close GPU-heavy tabs, select a smaller Q4 model, and lower the output token limit.
 - **First load is slow:** initial model downloads can be large. Keep the tab open until the runtime reports the model is ready.
-- **Image generation fails:** verify WebGPU support and available GPU memory. Janus Pro uses a large quantized model download. The optional external image studio has its own model cache and memory use.
+- **Image generation fails:** verify WebGPU support and available GPU memory. Janus Pro uses a large quantized model download. 
 - **Video recording unavailable:** use a browser with `MediaRecorder` and WebM support. Video output is WebM, not MP4.
 
 ## Continuation
@@ -131,3 +117,10 @@ These are browser inference dependencies. The app does not add a server inferenc
 - Added the optional `web-txt2img` peer runtimes that were missing from the previous dependency set.
 
 A full production deployment still needs to complete on Vercel after these commits. The dynamic-import warning inside the third-party Janus adapter is non-fatal by itself; the missing-module warnings should be resolved by the explicit peer dependencies above.
+
+
+## Native HitBoy interface and local inference
+
+All model selection, chat, code, image generation, and storyboard controls are part of the HitBoy AI Lab website. The application does not embed third-party studio interfaces, open external studio pages, or use external inference services. Text/code uses WebLLM with WebGPU. Image generation and storyboard keyframes use the integrated Janus Pro WebGPU worker. Video assembly runs locally in the browser using Canvas and MediaRecorder; it is a keyframe compositor, not a temporal video diffusion model.
+
+The interface uses a black base with royal blue and royal purple accents. The browser downloads open model weights and runtime assets directly from their published model repositories; this is required for first-time model loading and is not hosted inference.
