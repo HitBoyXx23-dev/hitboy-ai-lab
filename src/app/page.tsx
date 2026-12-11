@@ -180,7 +180,6 @@ export default function Home() {
   const [error, setError] = useState("");
   const [gpu, setGpu] = useState<{ state: "checking" | "ready" | "unavailable"; shaderF16: boolean; maxBufferMb?: number }>({ state: "checking", shaderF16: false });
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [externalStudioOpen, setExternalStudioOpen] = useState(false);
   const [customModelOpen, setCustomModelOpen] = useState(false);
   const [customError, setCustomError] = useState("");
   const [customModels, setCustomModels] = useState<CustomModel[]>([]);
@@ -278,7 +277,6 @@ export default function Home() {
   }
 
   function selectTab(next: Tab) {
-    setExternalStudioOpen(false);
     clearOutput();
     setMessages([]);
     setTab(next);
@@ -548,42 +546,29 @@ export default function Home() {
             <section className="work-area">
               <div className="active-model"><div className="active-model-icon"><Cpu size={18} /></div>
                 <div className="active-model-info"><small>SELECTED MODEL</small><b>{selected.name}</b><span>{selected.publisher} · {selected.size}{selected.vramMb ? ` · ~${(selected.vramMb / 1024).toFixed(1)} GB VRAM` : ""}</span></div>
-                {selected.engine === "external-browser" ? <button className="launch-studio-button" onClick={() => setExternalStudioOpen(true)}>Open local studio ↗</button> : <span className={selected.status === "ready" ? "pill-ready" : "pill-experimental"}>{selected.status === "ready" ? "BROWSER READY" : "CONVERSION NEEDED"}</span>}
+                {<span className={selected.status === "ready" ? "pill-ready" : "pill-experimental"}>{selected.status === "ready" ? "BROWSER READY" : "CONVERSION NEEDED"}</span>}
               </div>
 
-              {selected.engine === "external-browser" && selected.runtimeId && <div className="external-studio-card">
-                {!externalStudioOpen ? <>
-                  <div className="external-studio-icon"><Zap size={20} /></div>
-                  <h3>{selected.name}</h3>
-                  <p>This model runs in a separate browser-local studio. The studio UI is hosted externally, but prompts and model inference run in your browser on your GPU. Model weights download directly and are cached by that studio.</p>
-                  <div className="external-studio-actions"><button onClick={() => setExternalStudioOpen(true)}>Embed studio <ArrowUp size={14} /></button><a href={selected.runtimeId} target="_blank" rel="noreferrer">Open standalone ↗</a></div>
-                </> : <>
-                  <div className="external-studio-header"><div><b>{selected.name}</b><small>External UI · browser-local inference</small></div><div><a href={selected.runtimeId} target="_blank" rel="noreferrer">Open standalone ↗</a><button onClick={() => setExternalStudioOpen(false)}><X size={15} /> Close</button></div></div>
-                  <iframe className="external-studio-frame" src={selected.runtimeId} title={selected.name} loading="lazy" allow="webgpu; fullscreen; clipboard-read; clipboard-write" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
-                  <p className="external-studio-fallback">If the embedded studio is blocked by browser frame or GPU permissions, <a href={selected.runtimeId} target="_blank" rel="noreferrer">open it in a new tab</a>.</p>
-                </>}
-              </div>}
-
-              {selected.engine !== "external-browser" && (tab === "text" || tab === "code") && <>
+              {(tab === "text" || tab === "code") && <>
                 <div className="conversation">{messages.length === 0 ? <div className="conversation-empty"><Bot size={21} /><b>Your local session is ready</b><span>Choose a model, load it with your first prompt, and chat privately in this browser.</span></div> : messages.map((message, index) => <article key={`${index}-${message.role}`} className={`message ${message.role}`}><small>{message.role === "user" ? "YOU" : "HITBOY AI"}</small><p>{message.content || (busy ? "Generating…" : "")}</p></article>)}</div>
               </>}
 
-              {selected.engine !== "external-browser" && <div className="composer"><textarea rows={tab === "text" || tab === "code" ? 4 : 3} value={prompt} onChange={event => setPrompt(event.target.value)}
+              {<div className="composer"><textarea rows={tab === "text" || tab === "code" ? 4 : 3} value={prompt} onChange={event => setPrompt(event.target.value)}
                 onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void run(); } }}
                 placeholder={tab === "code" ? "Ask a coding question, generate a function, or debug a snippet…" : tab === "image" ? "Describe the image you want to generate…" : tab === "video" ? "Describe a scene for your local AI storyboard clip…" : "Message your local model…"} />
                 <div className="composer-footer"><span>Shift + Enter for a new line</span><button onClick={() => void run()} disabled={busy || !prompt.trim() || gpu.state === "checking"}>{busy ? <><LoaderCircle className="spin" size={14} /> Working…</> : <>Run locally <ArrowUp size={15} /></>}</button></div>
               </div>}
 
-              {selected.engine !== "external-browser" && progress && <div className="progress"><Activity size={14} />{progress}</div>}
-              {selected.engine !== "external-browser" && error && <div className="error-box">{error}</div>}
+              {progress && <div className="progress"><Activity size={14} />{progress}</div>}
+              {error && <div className="error-box">{error}</div>}
               {asset && <div className="generated-output">{asset.kind === "image" ? <Image src={asset.url} alt="Generated locally" width={512} height={512} unoptimized /> : <video src={asset.url} controls playsInline />}
                 <div className="output-footer"><span>{asset.kind === "image" ? "Generated image" : "Locally assembled WebM video"}</span><a href={asset.url} download={asset.filename}><ArrowDownToLine size={14} /> Download {asset.kind === "image" ? "PNG" : "WebM"}</a></div>
               </div>}
 
-              {selected.engine !== "external-browser" && tab === "image" && <div className="info-box"><ImageIcon size={19} /><div><b>Browser-ready image models</b><p>Janus Pro 1B runs locally through WebGPU. The Browser Image Studio offers additional local FLUX.2 klein, SDXL and Stable Diffusion workflows. Pony, NoobAI and Animagine are listed as conversion targets in the built-in runtime. Model-level safety behaviour varies; the app does not add a universal image safety filter.</p></div></div>}
-              {selected.engine !== "external-browser" && tab === "video" && <div className="info-box"><Video size={19} /><div><b>Local video generation options</b><p>Open the Browser Video Studio for native local LTX-Video 2B and Wan 2.2 TI2V-5B generation. The built-in storyboard option uses Janus Pro keyframes and Canvas to make a WebM clip; it is a compositor, not a temporal video diffusion model. Larger video models need substantial GPU memory.</p></div></div>}
+              {tab === "image" && <div className="info-box"><ImageIcon size={19} /><div><b>Browser-ready image models</b><p>Janus Pro 1B runs locally through WebGPU. Other image models such as SDXL, FLUX and community checkpoints remain conversion targets until a native runtime is integrated. Model-level safety behaviour varies; the app does not add a universal image safety filter.</p></div></div>}
+              {tab === "video" && <div className="info-box"><Video size={19} /><div><b>Local video generation options</b><p>The built-in video workflow generates keyframes with Janus Pro 1B on WebGPU, then assembles them into a WebM clip locally. This is an AI storyboard compositor, not a temporal video diffusion model. Native video diffusion is future work.</p></div></div>}
 
-              {selected.engine !== "external-browser" && (tab === "text" || tab === "code") && messages.length === 0 && <div className="quick-start"><small>QUICK START</small><div>{(tab === "code" ? ["Write a TypeScript debounce function", "Debug a Python traceback", "Design a small REST API"] : ["Explain WebGPU in simple terms", "Give me five unusual project ideas", "Compare Qwen and Hermes"]).map(value => <button key={value} onClick={() => setPrompt(value)}>{value}<span>↗</span></button>)}</div></div>}
+              {(tab === "text" || tab === "code") && messages.length === 0 && <div className="quick-start"><small>QUICK START</small><div>{(tab === "code" ? ["Write a TypeScript debounce function", "Debug a Python traceback", "Design a small REST API"] : ["Explain WebGPU in simple terms", "Give me five unusual project ideas", "Compare Qwen and Hermes"]).map(value => <button key={value} onClick={() => setPrompt(value)}>{value}<span>↗</span></button>)}</div></div>}
             </section>
 
             <aside className="model-panel">
@@ -595,7 +580,7 @@ export default function Home() {
                 return <button key={model.id} className={modelId === model.id ? "model-card selected" : "model-card"} onClick={() => { setModelId(model.id); setExternalStudioOpen(false); clearOutput(); setError(""); setProgress(""); }}>
                   <div className={`model-icon ${model.kind}`}><Icon size={16} /></div>
                   <div className="model-details"><b>{model.name}</b><small>{model.publisher} · {model.size}</small><p>{model.description}</p>
-                    <div className="chips"><i className={model.safety === "less-restricted" ? "uncensored" : ""}>{safetyLabel(model.safety)}</i><i className={model.status === "ready" ? "" : "experimental"}>{model.engine === "external-browser" ? "EXTERNAL BROWSER STUDIO" : model.status === "ready" ? "WEBGPU PATH" : "NOT RUNNABLE YET"}</i></div>
+                    <div className="chips"><i className={model.safety === "less-restricted" ? "uncensored" : ""}>{safetyLabel(model.safety)}</i><i className={model.status === "ready" ? "" : "experimental"}>{model.status === "ready" ? "WEBGPU PATH" : "NOT RUNNABLE YET"}</i></div>
                   </div>
                 </button>;
               })}</div>
