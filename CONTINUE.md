@@ -10,7 +10,7 @@ HitBoy AI Lab is a browser-local AI workspace deployed as a static site on Verce
 - Node.js 22.x is pinned in `package.json`.
 - Text/code inference: `@mlc-ai/web-llm`, with its worker in `src/workers/webllm.worker.ts`.
 - Image inference: `web-txt2img` worker, with Transformers.js and ONNX Runtime Web peer dependencies.
-- Video: local storyboard compositor creates a WebM from locally generated keyframes; the separate browser video studio is an external browser-local runtime. Do not describe the storyboard compositor as temporal video diffusion.
+- Video: local storyboard compositor creates a WebM from Janus Pro WebGPU keyframes. It is not temporal video diffusion.
 - Model catalogue: `src/lib/catalog.ts`; `check-catalog.mjs` validates IDs and runnable engine metadata.
 - User settings and custom model metadata are stored in browser localStorage. Model weights are cached by the browser runtimes.
 
@@ -57,3 +57,13 @@ Do not fabricate a `package-lock.json`. Generate it with `npm install` and commi
 3. If TypeScript fails after lint is clear, fix the actual type mismatch rather than disabling type checking.
 4. Smoke-test text/code generation, Janus Pro image generation, browser video studio launch, and storyboard WebM export on a WebGPU-capable browser.
 5. Check that browser model caching, unload, custom model registration, and settings persistence work after a reload.
+
+
+## Native-only UI update
+
+- Removed all external-browser model entries from the selectable catalogue.
+- Removed embedded iframe, standalone links, and external studio launch UI from the main page.
+- Kept only HitBoy-owned interface components. Model weights still download directly from model repositories, but inference stays in the browser.
+- Text/code uses WebLLM on WebGPU; image and storyboard frame generation use Janus Pro via the local WebGPU worker. The storyboard video output is composed locally with Canvas and MediaRecorder, not a full temporal video diffusion model.
+- Replaced the previous green accent theme with a black, royal-blue and royal-purple palette.
+- Native video diffusion is still future work. Do not claim Wan/LTX or another temporal video model is integrated until a verified in-page WebGPU runtime is implemented.
